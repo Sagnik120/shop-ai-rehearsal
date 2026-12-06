@@ -16,7 +16,12 @@ else
 fi
 K=$(gcloud secrets versions access latest --secret=gemini-api-key 2>/dev/null)
 if [ -z "$K" ]; then echo "  gemini-api-key: MISSING"
-else echo "  gemini-api-key: ${#K} characters, starts with ${K:0:4}… (usually AIza, about 39 chars)"; fi
+else
+  CODE=$(curl -s -o /dev/null -w "%{http_code}" -H "x-goog-api-key: $K" \
+    "https://generativelanguage.googleapis.com/v1beta/models" || echo "000")
+  if [ "$CODE" = "200" ]; then echo "  ok   gemini-api-key works (Gemini API answered 200)"
+  else echo "  FAIL gemini-api-key: Gemini API answered HTTP $CODE (400/401/403 = wrong or restricted key)"; fi
+fi
 echo "  Fix a secret: bash infra/02_secrets.sh  (or for the DB only: bash infra/07_new_repo.sh db)"
 
 for SVC in $(active_services); do
@@ -30,8 +35,18 @@ for SVC in $(active_services); do
     | sed 's/^/    /' | cut -c1-180
 done
 
-line "3. Builds (Cloud Build, region $CONN_REGION)"
-gcloud builds list --region="$CONN_REGION" --limit=6 \
-  --format="table(createTime.date('%H:%M'), status, substitutions._SERVICE, id.slice(0:8))" 2>/dev/null
+line "3. Latest build of each service (Cloud Build, region $CONN_REGION)"
+for SVC in $(active_services); do
+  read -r ID STATUS <<<"$(gcloud builds list --region="$CONN_REGION" --limit=1 \
+    --filter="substitutions._SERVICE=$SVC" --format="value(id, status)" 2>/dev/null)"
+  [ -z "${ID:-}" ] && { echo "  $SVC: no builds yet"; continue; }
+  echo "  $SVC: $STATUS  (build $ID)"
+  if [ "$STATUS" = "FAILURE" ]; then
+    echo "    failed step + last lines of its log:"
+    gcloud builds describe "$ID" --region="$CONN_REGION" \
+      --format="value(steps[].id, steps[].status)" 2>/dev/null | sed 's/^/      steps: /'
+    gcloud builds log "$ID" --region="$CONN_REGION" 2>/dev/null | grep -v "^$" | tail -18 | sed 's/^/      /' | cut -c1-170
+  fi
+done
 echo
-echo "Details of a build: Console > Cloud Build > History (region $CONN_REGION) > click it > red step"
+echo "Full log of a build: Console > Cloud Build > History (region $CONN_REGION) > click it > red step"

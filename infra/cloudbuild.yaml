@@ -1,7 +1,7 @@
 # infra/cloudbuild.yaml  -  ONE pipeline for all services ("pipeline as code").
 # Each trigger passes _SERVICE (Cloud Run service: api | agent | web) and _DIR (repo folder
 # with its Dockerfile, e.g. backend/).
-# Steps: build -> push -> deploy as "candidate" with 0% traffic -> smoke-test the candidate
+# Steps: build -> push -> deploy as "candidate" with 0% traffic -> smoke-prep + smoke-test the candidate
 #        -> only if it passes, move 100% of traffic to it. A failure leaves users on the old version.
 steps:
   - id: build
@@ -22,10 +22,14 @@ steps:
            "--image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE}:$SHORT_SHA",
            "--region=${_REGION}", "--no-traffic", "--tag=candidate",
            "--update-labels=commit=$SHORT_SHA"]
-  - id: smoke-test
+  - id: smoke-prep         # gcloud image: find the candidate URL (+ token for the private agent)
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
     entrypoint: bash
-    args: ["infra/smoke_test.sh", "${_SERVICE}", "${_REGION}", "$SHORT_SHA"]
+    args: ["infra/smoke_test.sh", "prep", "${_SERVICE}", "${_REGION}"]
+  - id: smoke-test         # curl image: call the candidate; any failed check stops the build
+    name: gcr.io/cloud-builders/curl
+    entrypoint: bash
+    args: ["infra/smoke_test.sh", "check", "${_SERVICE}", "$SHORT_SHA"]
   - id: promote
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
     entrypoint: gcloud
