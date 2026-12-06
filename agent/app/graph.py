@@ -12,7 +12,7 @@ def make_llm():
         return FakeListChatModel(responses=["This is a test reply from the fake LLM."])
     from langchain_google_genai import ChatGoogleGenerativeAI
     return ChatGoogleGenerativeAI(model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
-                                  google_api_key=os.environ["GEMINI_API_KEY"],
+                                  google_api_key=os.environ["GEMINI_API_KEY"].strip(),
                                   temperature=0.2)
 
 def build_graph(llm, checkpointer):

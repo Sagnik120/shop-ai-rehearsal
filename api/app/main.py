@@ -23,8 +23,9 @@ def health():                       # cheap: no DB, no LLM (used by Cloud Run an
 def health_db():                    # call this just before the demo to wake Neon up
     try:
         return {"db": "ok" if db.ping() else "not configured"}
-    except Exception as e:          # show the reason instead of a bare 500 while debugging
-        raise HTTPException(503, f"db error: {type(e).__name__}")
+    except Exception as e:          # show the reason (never the password) instead of a bare 500
+        msg = str(e).splitlines()[0][:160] if isinstance(e, RuntimeError) else type(e).__name__
+        raise HTTPException(503, f"db error: {msg}")
 
 @app.get("/api/v1/version")
 def version():                      # shows WHICH deployment answered: great for phase demos

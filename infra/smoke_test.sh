@@ -48,7 +48,7 @@ case "$SVC" in
     check "new code is live"  "$(get "$URL/api/v1/version")" "$SHA" ;;
   agent)   # private: token for our custom audience (CI service account), else user token
     TOKEN=$(gcloud auth print-identity-token --audiences=shop-agent 2>/dev/null || gcloud auth print-identity-token)
-    check "health"            "$(get "$URL/health" "$TOKEN")"  '"ok"'
+    check "health + ready"    "$(get "$URL/health" "$TOKEN")"  '"ready":true'
     check "new code is live"  "$(get "$URL/version" "$TOKEN")" "$SHA" ;;
 esac
 [ "$FAILED" = 0 ] && echo "SMOKE TEST PASSED" || echo "SMOKE TEST FAILED: live traffic stays on the previous revision"
