@@ -4,7 +4,7 @@
 #      it picks up the new repo name; set the folder names; "none" = no agent)
 #   2) bash infra/07_new_repo.sh switch   reset services to "hello", re-point CI to the new repo
 #   3) bash infra/07_new_repo.sh db       (optional) new Neon database URL for both services
-#   4) push the new repo's code to main   (or run the triggers once)
+#   4) push the new repo's code to main   (or: bash infra/run_deploys.sh)
 #   5) bash infra/07_new_repo.sh clean    delete rehearsal revisions so history starts today
 set -euo pipefail
 source "$(dirname "$0")/00_config.sh" >/dev/null
@@ -15,7 +15,7 @@ case "$CMD" in
   switch)
     # a) old triggers point at the rehearsal repo: remove them
     for SVC in web api agent; do
-      gcloud builds triggers delete "deploy-${SVC}" --region="$REGION" --quiet 2>/dev/null || true
+      gcloud builds triggers delete "deploy-${SVC}" --region="$CONN_REGION" --quiet 2>/dev/null || true
     done
     # b) serve the neutral "hello" image again (settings, secrets, URLs unchanged) + drop old tags
     for SVC in $(active_services); do

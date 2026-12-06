@@ -11,7 +11,7 @@ gcloud compute network-endpoint-groups delete web-neg api-neg --region="$REGION"
 gcloud compute addresses delete shop-ip --global $Q 2>/dev/null
 # CI/CD triggers, services, images, secrets
 for SVC in web api agent; do
-  gcloud builds triggers delete "deploy-${SVC}" --region="$REGION" $Q 2>/dev/null
+  gcloud builds triggers delete "deploy-${SVC}" --region="$CONN_REGION" $Q 2>/dev/null
   gcloud run services delete "$SVC" --region="$REGION" $Q 2>/dev/null
 done
 gcloud artifacts repositories delete "$AR_REPO" --location="$REGION" $Q

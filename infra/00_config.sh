@@ -17,7 +17,9 @@ dir_of() { case "$1" in web) echo "$WEB_DIR";; api) echo "$API_DIR";; agent) ech
 export REGION="asia-southeast1"   # Singapore: same city as Neon's aws-ap-southeast-1
 export INVOKER_FLAG="${INVOKER_FLAG:---allow-unauthenticated}"   # 03 falls back automatically if blocked
 export AR_REPO="apps"                            # Artifact Registry repository (images)
-export CONN="github-conn"                        # Cloud Build <-> GitHub connection name
+export CONN="${CONN:-github-conn}"               # Cloud Build <-> GitHub connection name
+export CONN_REGION="${CONN_REGION:-$REGION}"     # where that connection (and the triggers) live;
+                                                 # 04 detects it if you picked another region
 export WEB_SA="web-sa@${PROJECT_ID}.iam.gserviceaccount.com"
 export API_SA="api-sa@${PROJECT_ID}.iam.gserviceaccount.com"
 export AGENT_SA="agent-sa@${PROJECT_ID}.iam.gserviceaccount.com"
