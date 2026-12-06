@@ -20,7 +20,8 @@ export default function App() {
     setBusy(true); setAnswer("");
     try {
       const r = await api("/api/v1/assistant/chat", {
-        method: "POST", body: JSON.stringify({ thread_id: "demo-1", message: msg }) });
+        method: "POST", body: JSON.stringify({ thread_id: "demo-1", message: msg })
+      });
       setAnswer(`${r.answer}   (turn ${r.turns})`);
     } catch (e) { setAnswer("Error: " + e.message); }
     setBusy(false);
@@ -28,7 +29,7 @@ export default function App() {
 
   return (
     <main style={{ fontFamily: "system-ui", maxWidth: 680, margin: "40px auto", padding: 16 }}>
-      <h1>Shop AI — cloud rehearsal</h1>
+      <h1>Shop AI — v2</h1>
       <p>API: <code>{API_URL}</code></p>
       <p>API version: <code>{JSON.stringify(version)}</code></p>
       <p>Database: <b>{db}</b></p>
