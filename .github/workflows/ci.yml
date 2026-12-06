@@ -1,0 +1,84 @@
+# CI on every pull request (and on main): catch broken code BEFORE Cloud Build deploys it.
+# Job names are what you mark as "required checks" in GitHub branch protection.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+env:                      # keep in sync with infra/00_config.sh
+  WEB_DIR: web
+  API_DIR: api
+  AGENT_DIR: agent        # "" if there is no separate AI service
+jobs:
+  unit:                   # does each Python service import and pass its own tests?
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          for D in "$API_DIR" "$AGENT_DIR"; do
+            [ -z "$D" ] && continue
+            pip install -q -r "$D/requirements.txt" pytest
+            python -m compileall -q "$D/app"
+            if [ -d "$D/tests" ]; then (cd "$D" && pytest -q tests); fi
+          done
+
+  web-build:              # does the frontend still build?
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: cd "$WEB_DIR" && npm ci && npm run build
+
+  integration:            # do the services still work TOGETHER? real HTTP + real Postgres
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      LLM_MODE: fake      # agent uses a fake LLM: no API key, no cost, deterministic
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install
+        run: |
+          pip install -q -r "$API_DIR/requirements.txt" pytest httpx
+          if [ -n "$AGENT_DIR" ]; then pip install -q -r "$AGENT_DIR/requirements.txt"; fi
+      - name: Start agent
+        if: env.AGENT_DIR != ''
+        run: cd "$AGENT_DIR" && nohup uvicorn app.main:app --port 8081 > /tmp/agent.log 2>&1 &
+      - name: Start api
+        run: cd "$API_DIR" && AGENT_URL=http://localhost:8081 nohup uvicorn app.main:app --port 8000 > /tmp/api.log 2>&1 &
+      - name: Wait until both answer
+        run: |
+          for i in $(seq 1 30); do
+            curl -fs localhost:8000/api/health >/dev/null && \
+            { [ -z "$AGENT_DIR" ] || curl -fs localhost:8081/health >/dev/null; } && exit 0
+            sleep 2
+          done
+          cat /tmp/api.log /tmp/agent.log; exit 1
+      - name: Integration tests
+        run: |
+          HAS_AGENT=$([ -n "$AGENT_DIR" ] && echo true || echo false) \
+          BASE_URL=http://localhost:8000 pytest -q tests/integration
+      - name: Logs on failure
+        if: failure()
+        run: cat /tmp/api.log /tmp/agent.log || true
+
+  docker-build:           # do the Dockerfiles still build? (what Cloud Build will do)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for D in "$WEB_DIR" "$API_DIR" "$AGENT_DIR"; do
+            [ -z "$D" ] && continue
+            docker build -q -t "ci-$D" "$D"
+          done
