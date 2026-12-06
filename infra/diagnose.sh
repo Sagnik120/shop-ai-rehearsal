@@ -35,6 +35,17 @@ for SVC in $(active_services); do
     | sed 's/^/    /' | cut -c1-180
 done
 
+if [ -n "$AGENT_DIR" ]; then
+  line "2b. agent access (private service)"
+  echo "  invoker members (need api-sa and deployer-sa):"
+  gcloud run services get-iam-policy agent --region="$REGION" \
+    --flatten="bindings[].members" --filter="bindings.role:roles/run.invoker" \
+    --format="value(bindings.members)" 2>/dev/null | sed 's/^/    /'
+  echo "  custom audiences (need shop-agent): $(gcloud run services describe agent --region="$REGION" \
+    --format="value(metadata.annotations['run.googleapis.com/custom-audiences'])" 2>/dev/null)"
+  echo "  fix both:  bash infra/fix_agent_access.sh"
+fi
+
 line "3. Latest build of each service (Cloud Build, region $CONN_REGION)"
 for SVC in $(active_services); do
   read -r ID STATUS <<<"$(gcloud builds list --region="$CONN_REGION" --limit=1 \

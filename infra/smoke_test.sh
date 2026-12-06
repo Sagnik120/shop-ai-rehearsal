@@ -18,6 +18,7 @@ prep() {   # needs only gcloud + bash + grep/sed
   fi
   [ -n "$URL" ] || { echo "no candidate revision found for $SVC"; exit 1; }
   echo "$URL" > "$OUT/smoke_url"
+  gcloud run services describe "$SVC" --region="$REGION" --format="value(status.url)" > "$OUT/smoke_base"
   : > "$OUT/smoke_token"
   if [ "$SVC" = "agent" ]; then   # private service: ID token (custom audience for CI, else user token)
     gcloud auth print-identity-token --audiences=shop-agent 2>/dev/null > "$OUT/smoke_token" \
@@ -38,11 +39,27 @@ get() {   # get URL [TOKEN] -> body; retries because a new revision / sleeping N
   done
   echo "FAILED: $1" >&2; return 1
 }
+md_token() {   # ID token from the metadata server (works inside Cloud Build and Cloud Run)
+  curl -fsS --max-time 10 -H "Metadata-Flavor: Google" \
+    "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=$1" 2>/dev/null
+}
+pick_token() {   # try several tokens; print the first that the private service accepts
+  local URL="$1" BASE="$2" T CODE
+  for T in "$(cat "$OUT/smoke_token" 2>/dev/null)" "$(md_token shop-agent)" "$(md_token "$BASE")" "$(md_token "$URL")"; do
+    [ -z "$T" ] && continue
+    CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 -H "Authorization: Bearer $T" "$URL/health")
+    [ "$CODE" = "200" ] && { echo "$T"; return 0; }
+    echo "  token rejected (HTTP $CODE), trying the next one" >&2
+  done
+  echo "  no accepted token: check that deployer-sa has Cloud Run Invoker on agent (bash infra/diagnose.sh)" >&2
+  return 1
+}
 check1() { echo "$2" | grep -q "$3" && echo "  ok   $1" || { echo "  FAIL $1 (expected '$3')"; FAILED=1; }; }
 
 check() {   # needs only curl + bash + grep
   local SVC="$1" SHA="${2:-}" URL TOKEN
-  URL=$(cat "$OUT/smoke_url"); TOKEN=$(cat "$OUT/smoke_token" 2>/dev/null || true); FAILED=0
+  URL=$(cat "$OUT/smoke_url"); BASE=$(cat "$OUT/smoke_base" 2>/dev/null || true); FAILED=0
+  TOKEN=""
   echo "Smoke-testing $SVC candidate: $URL"
   case "$SVC" in
     web)
@@ -53,6 +70,7 @@ check() {   # needs only curl + bash + grep
       check1 "database"          "$(get "$URL/api/health/db")"  '"db":"ok"'
       check1 "new code is live"  "$(get "$URL/api/v1/version")" "$SHA" ;;
     agent)
+      sleep 5; TOKEN=$(pick_token "$URL" "$BASE" || true)
       check1 "health + ready"    "$(get "$URL/health" "$TOKEN")"  '"ready":true'
       check1 "new code is live"  "$(get "$URL/version" "$TOKEN")" "$SHA" ;;
   esac
