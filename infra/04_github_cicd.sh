@@ -38,6 +38,11 @@ if [ -z "$REPO_RES" ]; then
     --remote-uri="https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}.git"
   REPO_RES="projects/${PROJECT_ID}/locations/${CONN_REGION}/connections/${CONN}/repositories/${GITHUB_REPO}"
 fi
+# gcloud may print only the short name (e.g. Owner-repo): build the full resource path
+case "$REPO_RES" in
+  projects/*) ;;
+  *) REPO_RES="projects/${PROJECT_ID}/locations/${CONN_REGION}/connections/${CONN}/repositories/${REPO_RES}" ;;
+esac
 echo "Repository: $REPO_RES"
 
 # 3) One trigger per service folder, all using infra/cloudbuild.yaml
