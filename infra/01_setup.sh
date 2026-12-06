@@ -5,8 +5,19 @@ set -euo pipefail
 source "$(dirname "$0")/00_config.sh"
 
 # 1) Project (reuse if it exists) and link the course billing account
-gcloud projects describe "$PROJECT_ID" >/dev/null 2>&1 || gcloud projects create "$PROJECT_ID"
-gcloud billing projects link "$PROJECT_ID" --billing-account="$BILLING_ACCOUNT"
+if gcloud projects describe "$PROJECT_ID" >/dev/null 2>&1; then
+  echo "Using existing project $PROJECT_ID"
+else
+  echo "Creating project $PROJECT_ID ..."
+  gcloud projects create "$PROJECT_ID" --name="Shop AI hackathon" || {
+    echo "Could not create the project (ID taken, no permission, or project quota reached)."
+    echo "Fix: bash infra/00_init_env.sh  -> choose another ID, or an existing project from 00_preflight.sh"
+    exit 1; }
+fi
+gcloud config set project "$PROJECT_ID" --quiet >/dev/null 2>&1
+gcloud billing projects link "$PROJECT_ID" --billing-account="$BILLING_ACCOUNT" || {
+  echo "Could not link billing. Check the ID with 00_preflight.sh (section 2, OPEN = True)."
+  exit 1; }
 
 # 2) Switch on only the APIs we use
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com \

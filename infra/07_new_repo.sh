@@ -1,6 +1,7 @@
 # 07_new_repo.sh  -  REUSE tonight's setup for tomorrow's repo (keeps project, IAM, secrets,
 #                    service settings, URLs, load balancer and Cloud Armor exactly as they are)
-#   1) edit 00_config.sh: GITHUB_REPO + WEB_DIR / API_DIR / AGENT_DIR (AGENT_DIR="" = no agent)
+#   1) in the NEW repo folder: bash infra/00_init_env.sh  (Enter keeps your project and billing;
+#      it picks up the new repo name; set the folder names; "none" = no agent)
 #   2) bash infra/07_new_repo.sh switch   reset services to "hello", re-point CI to the new repo
 #   3) bash infra/07_new_repo.sh db       (optional) new Neon database URL for both services
 #   4) push the new repo's code to main   (or run the triggers once)
