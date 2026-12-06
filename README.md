@@ -20,7 +20,7 @@ repo/
 | # | Command | When | Time |
 |---|---------|------|------|
 | 0 | `bash infra/00_preflight.sh` | first, once (read-only) | 1 min |
-| 0 | edit `infra/00_config.sh` (project, billing, GitHub owner/repo) | once | 2 min |
+| 0 | `bash infra/00_init_env.sh` (press Enter to accept defaults; saves ~/shop-ai.env outside the repo) | once | 2 min |
 | 1 | `bash infra/01_setup.sh` | once | 3 min |
 | 2 | `bash infra/02_secrets.sh` (paste Neon **pooled** URL + Gemini key) | once | 2 min |
 | 3 | `bash infra/03_first_deploy.sh` | once | 4 min |
