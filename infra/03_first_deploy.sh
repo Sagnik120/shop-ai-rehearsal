@@ -28,7 +28,7 @@ if [ -n "$AGENT_DIR" ]; then
 gcloud run deploy agent --image="$HELLO" --region="$REGION" \
   --service-account="$AGENT_SA" --no-allow-unauthenticated \
   --set-secrets="DATABASE_URL=database-url:latest,GEMINI_API_KEY=gemini-api-key:latest" \
-  --set-env-vars="GEMINI_MODEL=gemini-3.8-flash" \
+  --set-env-vars="GEMINI_MODEL=${GEMINI_MODEL}" \
   --cpu=1 --memory=1Gi --concurrency=10 --timeout=300 \
   --min=1 --max-instances=5 \
   --add-custom-audiences=shop-agent   # lets CI test candidate revisions (tag URLs) with a token
@@ -74,6 +74,6 @@ if [ -z "$AGENT_DIR" ]; then
   gcloud secrets add-iam-policy-binding gemini-api-key --member="serviceAccount:${API_SA}" \
     --role=roles/secretmanager.secretAccessor >/dev/null
   gcloud run services update api --region="$REGION" \
-    --update-secrets="GEMINI_API_KEY=gemini-api-key:latest" --update-env-vars="GEMINI_MODEL=gemini-3.8-flash"
+    --update-secrets="GEMINI_API_KEY=gemini-api-key:latest" --update-env-vars="GEMINI_MODEL=${GEMINI_MODEL}"
 fi
 echo "Next: connect GitHub (Console) and run: bash infra/04_github_cicd.sh"

@@ -35,7 +35,7 @@ case "$CMD" in
         --role=roles/secretmanager.secretAccessor >/dev/null
       gcloud run services update api --region="$REGION" --quiet \
         --update-secrets="GEMINI_API_KEY=gemini-api-key:latest" \
-        --update-env-vars="GEMINI_MODEL=gemini-3.8-flash,AGENT_URL=none" >/dev/null
+        --update-env-vars="GEMINI_MODEL=${GEMINI_MODEL},AGENT_URL=none" >/dev/null
       echo "api now holds the Gemini key (AI runs inside the backend)"
     fi
     # c) link the new repo and create fresh triggers (same script as the first time)

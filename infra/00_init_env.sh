@@ -27,6 +27,7 @@ GR=$(ask "GitHub repo"  "${DEF_REPO:-${GITHUB_REPO:-}}")
 WD=$(ask "Frontend folder" "${WEB_DIR-web}")
 AD=$(ask "Backend folder"  "${API_DIR-api}")
 GD=$(ask "AI agent folder (type none if there is no separate agent)" "${AGENT_DIR-agent}")
+GM=$(ask "Gemini model (one your key can use)" "${GEMINI_MODEL:-gemini-3.5-flash-lite}")
 [ "$GD" = "none" ] && GD=""
 
 cat > "$ENV_FILE" <<EOV
@@ -38,6 +39,7 @@ export GITHUB_REPO="$GR"
 export WEB_DIR="$WD"
 export API_DIR="$AD"
 export AGENT_DIR="$GD"
+export GEMINI_MODEL="$GM"
 EOV
 echo; echo "Saved:"; cat "$ENV_FILE"
 echo; echo "Next: bash infra/01_setup.sh"

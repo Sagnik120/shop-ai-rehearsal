@@ -22,7 +22,9 @@ async def ask_agent(payload: dict, user_token: str | None) -> dict:
         headers["Authorization"] = f"Bearer {token}"      # proves "I am api-sa" to Cloud Run
     if user_token:
         headers["X-User-Token"] = user_token              # the end user's JWT, for the agent's tools
-    async with httpx.AsyncClient(timeout=120) as client:
+    # 100 s: below Cloud Run's 120 s request timeout, so the browser always gets a JSON answer
+    async with httpx.AsyncClient(timeout=100) as client:
         r = await client.post(f"{AGENT_URL}/chat", json=payload, headers=headers)
-        r.raise_for_status()
+        if r.status_code >= 400:
+            raise RuntimeError(f"agent HTTP {r.status_code}: {r.text[:300]}")
         return r.json()

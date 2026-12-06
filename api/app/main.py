@@ -41,6 +41,8 @@ class ChatIn(BaseModel):
 async def assistant_chat(body: ChatIn, authorization: str | None = Header(default=None)):
     try:
         return await ask_agent(body.model_dump(), authorization)
+    except RuntimeError as e:          # the agent answered with an error: pass its reason on
+        raise HTTPException(502, str(e))
     except Exception as e:
         raise HTTPException(502, f"agent unavailable: {type(e).__name__}")
 

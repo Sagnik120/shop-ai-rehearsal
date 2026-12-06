@@ -10,6 +10,7 @@ fi
 export WEB_DIR="${WEB_DIR-web}"
 export API_DIR="${API_DIR-api}"
 export AGENT_DIR="${AGENT_DIR-agent}"
+export GEMINI_MODEL="${GEMINI_MODEL:-gemini-3.5-flash-lite}"
 active_services() { echo web api; [ -n "${AGENT_DIR:-}" ] && echo agent; return 0; }
 dir_of() { case "$1" in web) echo "$WEB_DIR";; api) echo "$API_DIR";; agent) echo "$AGENT_DIR";; esac; }
 

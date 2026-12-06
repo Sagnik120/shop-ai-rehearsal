@@ -11,9 +11,11 @@ def make_llm():
         from langchain_core.language_models.fake_chat_models import FakeListChatModel
         return FakeListChatModel(responses=["This is a test reply from the fake LLM."])
     from langchain_google_genai import ChatGoogleGenerativeAI
-    return ChatGoogleGenerativeAI(model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
+    return ChatGoogleGenerativeAI(model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
                                   google_api_key=os.environ["GEMINI_API_KEY"].strip(),
-                                  temperature=0.2)
+                                  temperature=0.2,
+                                  max_retries=2,   # fail fast with a clear error instead of
+                                  timeout=60)      # retrying past Cloud Run's request timeout
 
 def build_graph(llm, checkpointer):
     def assistant(state: MessagesState):

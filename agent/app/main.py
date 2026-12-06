@@ -47,7 +47,12 @@ async def chat(body: ChatIn, x_user_token: str | None = Header(default=None)):
     if state["graph"] is None:
         raise HTTPException(503, f"agent not ready: {state['error']}")
     config = {"configurable": {"thread_id": body.thread_id, "user_token": x_user_token}}
-    out = await run_in_threadpool(state["graph"].invoke,
-                                  {"messages": [("user", body.message)]}, config)
+    try:
+        out = await run_in_threadpool(state["graph"].invoke,
+                                      {"messages": [("user", body.message)]}, config)
+    except Exception as e:   # e.g. wrong model name, quota, bad key: say so clearly
+        msg = f"{type(e).__name__}: {str(e).splitlines()[0][:200] if str(e) else ''}"
+        log.error("LLM call failed: %s", msg)
+        raise HTTPException(502, f"LLM error ({os.getenv('GEMINI_MODEL', 'default model')}): {msg}")
     return {"thread_id": body.thread_id, "answer": out["messages"][-1].text,   # .text joins Gemini content blocks
             "turns": len(out["messages"]) // 2}
